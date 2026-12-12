@@ -258,7 +258,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             viewModel = viewModel()
-            ForumApp(viewModel)
+            AppLockGate {
+                ForumApp(viewModel)
+                AppLockFirstRunPrompt()
+            }
         }
     }
 

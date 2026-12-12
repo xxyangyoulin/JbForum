@@ -126,8 +126,9 @@ class ImagePreviewActivity : ComponentActivity() {
                     .build()
             }
             val imageDownloadClient = remember(this) { ForumRepository().imageClient() }
-            ForumTheme {
-                ImagePreviewScreen(
+            AppLockGate {
+                ForumTheme {
+                    ImagePreviewScreen(
                     images = images,
                     initialIndex = initialIndex,
                     launchSource = launchSource,
@@ -155,6 +156,7 @@ class ImagePreviewActivity : ComponentActivity() {
                         finish()
                     }
                 )
+                }
             }
         }
     }

@@ -89,12 +89,14 @@ class UserCenterActivity : ComponentActivity() {
         val uid = intent.getStringExtra(EXTRA_UID)
         setContent {
             val viewModel: MainViewModel = viewModel()
-            ForumTheme {
-                UserCenterActivityScreen(
-                    viewModel = viewModel,
-                    uid = uid,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    UserCenterActivityScreen(
+                        viewModel = viewModel,
+                        uid = uid,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }

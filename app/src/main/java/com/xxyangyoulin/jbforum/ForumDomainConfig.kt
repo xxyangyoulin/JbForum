@@ -1,6 +1,7 @@
 package com.xxyangyoulin.jbforum
 
 import android.content.Context
+import com.xxyangyoulin.jbforum.adapter.SiteProfile
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object ForumDomainConfig {
@@ -48,7 +49,8 @@ object ForumDomainConfig {
     fun baseUrl(): String {
         val domain = getDomain()
         if (domain.isBlank()) return ""
-        return "https://$domain/forum/"
+        val path = SiteProfile.active().basePath
+        return "https://$domain${path}"
     }
 
     fun requireBaseUrl(): String {

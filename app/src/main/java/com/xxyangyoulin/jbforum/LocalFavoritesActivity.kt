@@ -155,12 +155,14 @@ class LocalFavoritesActivity : ComponentActivity() {
         val initialTab = intent.getStringExtra(EXTRA_INITIAL_TAB).orEmpty().ifBlank { TAB_CODE }
         setContent {
             val viewModel: MainViewModel = viewModel()
-            ForumTheme {
-                LocalFavoritesActivityScreen(
-                    viewModel = viewModel,
-                    initialTab = initialTab,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    LocalFavoritesActivityScreen(
+                        viewModel = viewModel,
+                        initialTab = initialTab,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }

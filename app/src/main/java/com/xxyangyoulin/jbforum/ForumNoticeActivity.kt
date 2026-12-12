@@ -68,11 +68,13 @@ class ForumNoticeActivity : ComponentActivity() {
         enableEdgeToEdge()
         val noticeUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
         setContent {
-            ForumTheme {
-                ForumNoticeScreen(
-                    noticeUrl = noticeUrl,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    ForumNoticeScreen(
+                        noticeUrl = noticeUrl,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }

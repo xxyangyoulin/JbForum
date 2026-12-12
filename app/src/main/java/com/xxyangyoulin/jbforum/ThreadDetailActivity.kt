@@ -177,12 +177,14 @@ class ThreadDetailActivity : ComponentActivity() {
         )
         setContent {
             val viewModel: MainViewModel = viewModel()
-            ForumTheme {
-                ThreadDetailActivityScreen(
-                    viewModel = viewModel,
-                    thread = thread,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    ThreadDetailActivityScreen(
+                        viewModel = viewModel,
+                        thread = thread,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }

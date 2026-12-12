@@ -136,15 +136,17 @@ class ThreadsActivity : ComponentActivity() {
             DisposableEffect(Unit) {
                 onDispose { viewModel.clearThreadListScroll() }
             }
-            ForumTheme {
-                ThreadsActivityScreen(
-                    viewModel = viewModel,
-                    boardTitle = boardTitle,
-                    boardDescription = boardDescription,
-                    boardUrl = boardUrl,
-                    searchKeyword = searchKeyword,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    ThreadsActivityScreen(
+                        viewModel = viewModel,
+                        boardTitle = boardTitle,
+                        boardDescription = boardDescription,
+                        boardUrl = boardUrl,
+                        searchKeyword = searchKeyword,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }
@@ -495,6 +497,7 @@ internal fun ThreadsActivityScreen(
 
 private enum class ThreadFilterRule(val label: String) {
     Latest("最新"),
+    PostTime("发帖时间"),
     Hot("熱門"),
     HotPost("熱帖"),
     Digest("精華")
@@ -511,6 +514,10 @@ private fun applyThreadFilterRule(url: String, rule: ThreadFilterRule): String {
         ThreadFilterRule.Latest -> {
             builder.addQueryParameter("filter", "lastpost")
             builder.addQueryParameter("orderby", "lastpost")
+        }
+        ThreadFilterRule.PostTime -> {
+            builder.addQueryParameter("filter", "author")
+            builder.addQueryParameter("orderby", "dateline")
         }
         ThreadFilterRule.Hot -> {
             builder.addQueryParameter("filter", "heat")

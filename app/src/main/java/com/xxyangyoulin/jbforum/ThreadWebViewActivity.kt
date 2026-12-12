@@ -104,42 +104,44 @@ class ThreadWebViewActivity : ComponentActivity() {
             return
         }
         setContent {
-            ForumTheme {
-                ThreadWebViewScreen(
-                    title = threadTitle,
-                    url = threadUrl,
-                    restoredState = restoredWebViewState,
-                    onBack = {
-                        val current = webView
-                        if (current != null && current.canGoBack()) current.goBack() else finish()
-                    },
-                    onExit = { finish() },
-                    onRefresh = {
-                        webView?.reload()
-                    },
-                    onOpenInBrowser = {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webView?.url ?: threadUrl)))
-                    },
-                    onFileChooserRequest = { fileChooserParams, callback ->
-                        fileChooserCallback?.onReceiveValue(null)
-                        fileChooserCallback = callback
-                        val chooserIntent = fileChooserParams?.createIntent()
-                            ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "*/*"
-                                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            AppLockGate {
+                ForumTheme {
+                    ThreadWebViewScreen(
+                        title = threadTitle,
+                        url = threadUrl,
+                        restoredState = restoredWebViewState,
+                        onBack = {
+                            val current = webView
+                            if (current != null && current.canGoBack()) current.goBack() else finish()
+                        },
+                        onExit = { finish() },
+                        onRefresh = {
+                            webView?.reload()
+                        },
+                        onOpenInBrowser = {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webView?.url ?: threadUrl)))
+                        },
+                        onFileChooserRequest = { fileChooserParams, callback ->
+                            fileChooserCallback?.onReceiveValue(null)
+                            fileChooserCallback = callback
+                            val chooserIntent = fileChooserParams?.createIntent()
+                                ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                    type = "*/*"
+                                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                                }
+                            runCatching {
+                                fileChooserLauncher.launch(chooserIntent)
+                            }.onFailure {
+                                fileChooserCallback = null
+                                callback.onReceiveValue(null)
                             }
-                        runCatching {
-                            fileChooserLauncher.launch(chooserIntent)
-                        }.onFailure {
-                            fileChooserCallback = null
-                            callback.onReceiveValue(null)
+                        },
+                        onWebViewReady = { created ->
+                            webView = created
                         }
-                    },
-                    onWebViewReady = { created ->
-                        webView = created
-                    }
-                )
+                    )
+                }
             }
         }
     }

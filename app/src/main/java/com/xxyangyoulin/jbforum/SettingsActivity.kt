@@ -37,8 +37,11 @@ import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Feedback
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.AlertDialog
@@ -78,6 +81,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xxyangyoulin.jbforum.ui.theme.ForumTheme
 import com.xxyangyoulin.jbforum.util.readAppVersionName
+import com.xxyangyoulin.jbforum.adapter.DiscuzAdapter
+import com.xxyangyoulin.jbforum.adapter.SiteProfile
 import kotlinx.coroutines.launch
 
 class SettingsActivity : ComponentActivity() {
@@ -92,11 +97,13 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val viewModel: MainViewModel = viewModel()
-            ForumTheme {
-                SettingsActivityScreen(
-                    viewModel = viewModel,
-                    onBack = { finish() }
-                )
+            AppLockGate {
+                ForumTheme {
+                    SettingsActivityScreen(
+                        viewModel = viewModel,
+                        onBack = { finish() }
+                    )
+                }
             }
         }
     }
@@ -158,6 +165,11 @@ private fun SettingsScreen(
     var showDomainDialog by remember { mutableStateOf(false) }
     var themeMode by remember { mutableStateOf(ThemeModePersistence.mode) }
     var showThemeModeDialog by remember { mutableStateOf(false) }
+    var activeSite by remember { mutableStateOf(SiteProfile.active()) }
+    var showSiteSwitchDialog by remember { mutableStateOf(false) }
+    var showSetLockDialog by remember { mutableStateOf(false) }
+    var showChangeLockDialog by remember { mutableStateOf(false) }
+    var confirmDisableLock by remember { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -204,6 +216,14 @@ private fun SettingsScreen(
                 subtitle = themeMode.label,
                 onClick = { showThemeModeDialog = true }
             )
+            SettingsDivider()
+            SettingsItem(
+                icon = Icons.Outlined.Language,
+                title = "切换站点",
+                subtitle = activeSite.label,
+                onClick = { showSiteSwitchDialog = true }
+            )
+            SettingsDivider()
             SettingsItem(
                 icon = Icons.Outlined.Language,
                 title = "论坛域名",
@@ -219,6 +239,37 @@ private fun SettingsScreen(
                     ForumDomainConfig.setOpenThreadInWebDefault(it)
                 }
             )
+        }
+
+        // 应用锁
+        SettingsSection(title = "应用锁") {
+            SettingsSwitchItem(
+                icon = Icons.Outlined.Lock,
+                title = "启用应用锁",
+                checked = AppLockManager.enabled,
+                onCheckedChange = { want ->
+                    if (want) {
+                        showSetLockDialog = true
+                    } else {
+                        confirmDisableLock = true
+                    }
+                }
+            )
+            if (AppLockManager.enabled) {
+                SettingsDivider()
+                SettingsSwitchItem(
+                    icon = Icons.Outlined.VisibilityOff,
+                    title = "伪装锁屏页面",
+                    checked = AppLockManager.maskEnabled,
+                    onCheckedChange = { AppLockManager.updateMaskEnabled(it) }
+                )
+                SettingsDivider()
+                SettingsItem(
+                    icon = Icons.Outlined.Key,
+                    title = "修改密码",
+                    onClick = { showChangeLockDialog = true }
+                )
+            }
         }
 
         // 数据管理
@@ -490,6 +541,91 @@ private fun SettingsScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showThemeModeDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
+    // 站点切换对话框
+    if (showSiteSwitchDialog) {
+        AlertDialog(
+            onDismissRequest = { showSiteSwitchDialog = false },
+            title = { Text("切换站点") },
+            text = {
+                Column {
+                    SiteProfile.entries.forEach { site ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeSite = site
+                                    SiteProfile.switch(site)
+                                    ForumDomainConfig.setDomain(site.domain)
+                                    forumDomain = site.domain
+                                    ForumHtmlParser.init(DiscuzAdapter(site.rulesProvider()))
+                                    showSiteSwitchDialog = false
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${site.label} (${site.domain})",
+                                color = if (site == activeSite) AccentGreen else TitleText,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showSiteSwitchDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
+    // 应用锁：设置密码
+    if (showSetLockDialog) {
+        AppLockSetPasswordDialog(
+            onDismiss = { showSetLockDialog = false },
+            onSuccess = { password ->
+                AppLockManager.setPassword(password)
+                AppLockManager.markPromptShown()
+                showSetLockDialog = false
+                Toast.makeText(context, "应用锁已启用", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    // 应用锁：修改密码
+    if (showChangeLockDialog) {
+        AppLockChangePasswordDialog(
+            onDismiss = { showChangeLockDialog = false }
+        )
+    }
+
+    // 应用锁：关闭确认
+    if (confirmDisableLock) {
+        AlertDialog(
+            onDismissRequest = { confirmDisableLock = false },
+            title = { Text("关闭应用锁") },
+            text = { Text("关闭后将清除应用锁密码，确定要关闭吗？") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDisableLock = false
+                        AppLockManager.disable()
+                        Toast.makeText(context, "应用锁已关闭", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text("关闭", color = Color(0xFFD32F2F))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDisableLock = false }) {
                     Text("取消")
                 }
             }

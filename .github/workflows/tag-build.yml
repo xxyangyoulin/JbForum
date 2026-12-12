@@ -64,9 +64,31 @@ jobs:
           name: JbForum-${{ github.ref_name || github.run_number }}-release-apk
           path: app/build/outputs/apk/release/app-release.apk
 
+      - name: Extract release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NOTES=""
+          # 优先使用 CHANGELOG.md 中该 tag 对应的段落
+          if [ -f CHANGELOG.md ]; then
+            NOTES=$(awk -v tag="$TAG" '
+              /^## / && index($0, tag) { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md)
+          fi
+          # 回退：使用附注 tag 的消息
+          if [ -z "$NOTES" ]; then
+            NOTES=$(git tag -l --format='%(contents)' "$TAG")
+          fi
+          printf '%s\n' "$NOTES" > release_notes.md
+          echo "----- Release notes for $TAG -----"
+          cat release_notes.md
+
       - name: Create GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/release/app-release.apk
+          body_path: release_notes.md
           generate_release_notes: true

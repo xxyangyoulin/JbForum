@@ -18,7 +18,7 @@ object CodeMetadataScraper {
     enum class Status { PENDING, RUNNING, SUCCESS, FAILED }
 
     private const val MAX_PARALLEL = 2
-    private const val SCRAPE_TIMEOUT_MS = 25_000L
+    private const val SCRAPE_TIMEOUT_MS = 40_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queueMutex = Mutex()
